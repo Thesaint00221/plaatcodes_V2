@@ -110,6 +110,7 @@ async function slaBewerkingOp(id, knop){
     const teVerwijderen = [];
     const opslag = supabaseClient.storage.from("plaatfotos");
     const code = window.geselecteerdePlaat?.code || "case";
+    let databaseOpgeslagen = false;
 
     try{
         let updateFotos = {};
@@ -176,6 +177,7 @@ async function slaBewerkingOp(id, knop){
         }).eq("id",id);
 
         if(error) throw error;
+        databaseOpgeslagen = true;
 
         // Verwijder oude foto's pas nadat database-update succesvol is.
         if(teVerwijderen.length){
@@ -186,7 +188,7 @@ async function slaBewerkingOp(id, knop){
         await toonFotos(window.geselecteerdePlaat);
     }catch(error){
         // Als opslaan niet lukt, ruim alleen de zojuist geüploade bestanden op.
-        if(nieuweUploads.length){
+        if(!databaseOpgeslagen && nieuweUploads.length){
             await opslag.remove(nieuweUploads);
         }
         console.error("Bewerking opslaan mislukt:",error);
