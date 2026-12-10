@@ -103,6 +103,20 @@ async function bonAlsBytes(url){
 
 // Haalt de natuurlijke afmetingen van een data-URL op, nodig om foto's
 // verhoudingsgetrouw in een vast rastervakje te passen.
+/** Verkleint foto's voor een mailvriendelijke PDF. */
+async function comprimeerFotoVoorPdf(dataUrl,maxPixels=1600,kwaliteit=0.72){
+    const img=new Image();
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=dataUrl;});
+    const schaal=Math.min(1,maxPixels/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*schaal));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*schaal));
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/jpeg",kwaliteit);
+}
+
 function laadAfbeeldingAfmetingen(dataUrl){
     return new Promise((resolve, reject) => {
         const img = new Image();
@@ -344,56 +358,50 @@ async function genereerKlachtenRapport(caseId, knop){
 
         if(fotoUrls.length){
 
-            nieuwePaginaIndienNodig(10);
-            doc.setFont(undefined, "bold");
-            doc.text("Foto's:", marge, y);
-            y += 8;
-            doc.setFont(undefined, "normal");
+            // Foto's op aparte A4-pagina's: maximaal 3 per blad.
+            doc.addPage();
+            y = marge;
+            doc.setFont(undefined,"bold");
+            doc.text("Foto's",marge,y);
+            y += 9;
+            doc.setFont(undefined,"normal");
 
-            const tussenruimte = 8;
             const fotoBreedte = paginaBreedte - marge * 2;
-            const fotoHoogte = 85; // ongeveer 1/3 van een A4-pagina
+            const fotoHoogte = 78;
+            const tussenruimte = 5;
 
-            for(const url of fotoUrls){
-
-                nieuwePaginaIndienNodig(fotoHoogte + tussenruimte);
-
-                const x = marge;
-
-                doc.setDrawColor(219, 227, 236);
-                doc.rect(x, y, fotoBreedte, fotoHoogte);
-
-                const dataUrl = await fotoAlsDataUrl(url);
-
-                if(dataUrl){
-
-                    try{
-
-                        const {breedte: natBreedte, hoogte: natHoogte} =
-                            await laadAfbeeldingAfmetingen(dataUrl);
-
-                        const schaal = Math.min(fotoBreedte / natBreedte, fotoHoogte / natHoogte);
-                        const afbBreedte = natBreedte * schaal;
-                        const afbHoogte = natHoogte * schaal;
-                        const offsetX = x + (fotoBreedte - afbBreedte) / 2;
-                        const offsetY = y + (fotoHoogte - afbHoogte) / 2;
-
-                        doc.addImage(dataUrl, "JPEG", offsetX, offsetY, afbBreedte, afbHoogte);
-
-                    }catch(fout){
-                        console.error("Foto invoegen in PDF mislukt:", fout);
-                        doc.textWithLink(url, x + 3, y + fotoHoogte / 2, {url});
-                    }
-
-                }else{
-
-                    doc.textWithLink(url, x + 3, y + fotoHoogte / 2, {url});
-
+            for(let i=0;i<fotoUrls.length;i++){
+                if(i>0 && i%3===0){
+                    doc.addPage();
+                    y=marge;
+                    doc.setFont(undefined,"bold");
+                    doc.text("Foto's (vervolg)",marge,y);
+                    y+=9;
+                    doc.setFont(undefined,"normal");
                 }
 
-                y += fotoHoogte + tussenruimte;
-            }
+                const x=marge;
+                doc.setDrawColor(219,227,236);
+                doc.rect(x,y,fotoBreedte,fotoHoogte);
+                const dataUrl=await fotoAlsDataUrl(fotoUrls[i]);
 
+                if(dataUrl){
+                    try{
+                        const klein=await comprimeerFotoVoorPdf(dataUrl);
+                        const {breedte,hoogte}=await laadAfbeeldingAfmetingen(klein);
+                        const schaal=Math.min(fotoBreedte/breedte,fotoHoogte/hoogte);
+                        const w=breedte*schaal;
+                        const h=hoogte*schaal;
+                        doc.addImage(klein,"JPEG",x+(fotoBreedte-w)/2,y+(fotoHoogte-h)/2,w,h,undefined,"FAST");
+                    }catch(fout){
+                        console.error("Foto comprimeren/invoegen mislukt:",fout);
+                        doc.textWithLink("Foto niet beschikbaar - bekijk online",x+3,y+fotoHoogte/2,{url:fotoUrls[i]});
+                    }
+                }else{
+                    doc.textWithLink("Foto niet beschikbaar - bekijk online",x+3,y+fotoHoogte/2,{url:fotoUrls[i]});
+                }
+                y+=fotoHoogte+tussenruimte;
+            }
         }
 
         const bestandsnaam = isLeverancier
