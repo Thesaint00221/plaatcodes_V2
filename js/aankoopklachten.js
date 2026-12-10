@@ -7,6 +7,41 @@ const akForm = document.getElementById("aankoopKlachtForm");
 const akLijst = document.getElementById("aankoopKlachtenLijst");
 const akMelding = document.getElementById("akMelding");
 const akFotos = document.getElementById("akFotos");
+const akFotoVoorbeelden = document.getElementById("akFotoVoorbeelden");
+let akGeselecteerdeFotos = [];
+const AK_MAX_FOTOS = 20;
+
+function akToonFotoVoorbeelden(){
+    if(!akFotoVoorbeelden) return;
+    akFotoVoorbeelden.querySelectorAll("img").forEach(img => URL.revokeObjectURL(img.src));
+    akFotoVoorbeelden.innerHTML = "";
+    akFotoVoorbeelden.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;";
+    akGeselecteerdeFotos.forEach((bestand,index) => {
+        const kaart = document.createElement("div");
+        kaart.style.cssText = "width:120px;";
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(bestand);
+        img.alt = bestand.name;
+        img.style.cssText = "width:120px;height:90px;object-fit:cover;border-radius:6px;";
+        kaart.appendChild(img);
+        const verwijder = document.createElement("button");
+        verwijder.type = "button";
+        verwijder.className = "secundaireKnop";
+        verwijder.textContent = "Verwijderen";
+        verwijder.addEventListener("click", () => { akGeselecteerdeFotos.splice(index,1); akToonFotoVoorbeelden(); });
+        kaart.appendChild(verwijder);
+        akFotoVoorbeelden.appendChild(kaart);
+    });
+}
+
+akFotos?.addEventListener("change", () => {
+    const nieuw = Array.from(akFotos.files || []);
+    const resterend = AK_MAX_FOTOS - akGeselecteerdeFotos.length;
+    if(nieuw.length > resterend) alert(`Je kunt maximaal ${AK_MAX_FOTOS} foto's toevoegen.`);
+    akGeselecteerdeFotos.push(...nieuw.slice(0,Math.max(0,resterend)));
+    akFotos.value = "";
+    akToonFotoVoorbeelden();
+});
 const akBon = document.getElementById("akBon");
 
 function akVeiligeBestandsnaam(naam){
@@ -213,7 +248,10 @@ function openAankoopKlachtBewerken(item){
 
         try{
             let fotos = bestaandeFotos.filter(pad => !verwijderdeFotos.has(pad));
-            const nieuweBestanden = Array.from(modal.querySelector("#akeFotos").files || []).slice(0, 5);
+            const nieuweBestanden = Array.from(modal.querySelector("#akeFotos").files || []);
+            if(fotos.length + nieuweBestanden.length > AK_MAX_FOTOS){
+                throw new Error(`Er kunnen maximaal ${AK_MAX_FOTOS} foto's aan een klacht gekoppeld worden.`);
+            }
 
             for(let i=0; i<nieuweBestanden.length; i++){
                 const foto = await verkleinFoto(nieuweBestanden[i]);
@@ -282,7 +320,11 @@ akForm?.addEventListener("submit", async event => {
     event.preventDefault();
     akMelding.textContent = "Bezig met opslaan...";
 
-    const bestanden = Array.from(akFotos.files || []).slice(0, 5);
+    const bestanden = akGeselecteerdeFotos.slice();
+    if(bestanden.length > AK_MAX_FOTOS){
+        akMelding.textContent = `Je kunt maximaal ${AK_MAX_FOTOS} foto's toevoegen.`;
+        return;
+    }
     const bon = akBon.files?.[0] || null;
 
     if(bon && bon.type !== "application/pdf"){
@@ -354,6 +396,8 @@ akForm?.addEventListener("submit", async event => {
     }
 
     akForm.reset();
+    akGeselecteerdeFotos = [];
+    akToonFotoVoorbeelden();
     document.getElementById("akDatum").value = new Date().toISOString().slice(0, 10);
     akMelding.textContent = "Klacht opgeslagen.";
     await laadAankoopKlachten();
