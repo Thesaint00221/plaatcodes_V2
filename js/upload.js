@@ -7,11 +7,10 @@
 
 let geselecteerdeDetailFoto = null;
 let geselecteerdeOverzichtFoto = null;
-let geselecteerdeLeverancierFotos = [null, null, null, null, null];
+let geselecteerdeLeverancierFotos = [];
+const MAX_LEVERANCIER_FOTOS = 20;
 let geselecteerdeLeverancierBon = null;
 let huidigCaseType = "productie";
-
-const MAX_LEVERANCIER_FOTOS = 5;
 
 const OPSLAAN_KNOP_HTML = `${icoon("vink")} Opslaan`;
 
@@ -43,11 +42,9 @@ const productieVelden =
 const leverancierVelden =
     document.getElementById("leverancierVelden");
 
-const leverancierFotoKnoppen =
-    document.querySelectorAll(".leverancierFotoKnop");
-
-const leverancierFotoBestanden =
-    document.querySelectorAll(".leverancierFotoBestand");
+const leverancierFotosKnop = document.getElementById("leverancierFotosKnop");
+const leverancierFotosBestand = document.getElementById("leverancierFotosBestand");
+const leverancierFotosVoorbeeld = document.getElementById("leverancierFotosVoorbeeld");
 
 const leverancierBonKnop =
     document.getElementById("leverancierBonKnop");
@@ -140,36 +137,48 @@ overzichtBestand?.addEventListener(
 
 
 // ============================================
-// Foto's + bon selectie (leverancier)
-// Vijf losse kaders (Foto 1..5) i.p.v. één multi-select-veld: dat werkt
-// betrouwbaar op elk toestel/app (o.a. OneDrive), waar een multi-select
-// input niet overal ondersteund wordt.
+// Dynamische fotoselectie leverancier (maximaal 20)
+// Meerdere selectierondes zijn toegestaan.
 // ============================================
 
-leverancierFotoKnoppen.forEach(knop => {
-    knop.addEventListener("click", () => {
-        const index = knop.dataset.index;
-        document.querySelector(`.leverancierFotoBestand[data-index="${index}"]`)?.click();
+function toonLeverancierFotoVoorbeelden(){
+    if(!leverancierFotosVoorbeeld) return;
+    leverancierFotosVoorbeeld.querySelectorAll("img").forEach(img => URL.revokeObjectURL(img.src));
+    leverancierFotosVoorbeeld.innerHTML = "";
+    leverancierFotosVoorbeeld.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;";
+
+    geselecteerdeLeverancierFotos.forEach((bestand, index) => {
+        const kaart = document.createElement("div");
+        kaart.style.cssText = "width:120px;";
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(bestand);
+        img.alt = bestand.name;
+        img.style.cssText = "width:120px;height:90px;object-fit:cover;border-radius:6px;";
+        kaart.appendChild(img);
+        const naam = document.createElement("small");
+        naam.textContent = `Foto ${index + 1}`;
+        kaart.appendChild(naam);
+        const verwijder = document.createElement("button");
+        verwijder.type = "button";
+        verwijder.className = "secundaireKnop";
+        verwijder.textContent = "Verwijderen";
+        verwijder.addEventListener("click", () => {
+            geselecteerdeLeverancierFotos.splice(index, 1);
+            toonLeverancierFotoVoorbeelden();
+        });
+        kaart.appendChild(verwijder);
+        leverancierFotosVoorbeeld.appendChild(kaart);
     });
-});
+}
 
-leverancierFotoBestanden.forEach(input => {
-    input.addEventListener("change", () => {
-
-        const index = Number(input.dataset.index);
-        const bestand = input.files[0] || null;
-
-        geselecteerdeLeverancierFotos[index] = bestand;
-
-        const knop = document.querySelector(`.leverancierFotoKnop[data-index="${index}"]`);
-
-        if(knop){
-            knop.innerHTML = bestand
-                ? `${icoon("vink")} Foto ${index + 1} gekozen`
-                : `${icoon("foto")} Foto ${index + 1}`;
-        }
-
-    });
+leverancierFotosKnop?.addEventListener("click", () => leverancierFotosBestand?.click());
+leverancierFotosBestand?.addEventListener("change", () => {
+    const nieuw = Array.from(leverancierFotosBestand.files || []);
+    const resterend = MAX_LEVERANCIER_FOTOS - geselecteerdeLeverancierFotos.length;
+    if(nieuw.length > resterend) alert(`Je kunt maximaal ${MAX_LEVERANCIER_FOTOS} foto's toevoegen.`);
+    geselecteerdeLeverancierFotos.push(...nieuw.slice(0, Math.max(0, resterend)));
+    leverancierFotosBestand.value = "";
+    toonLeverancierFotoVoorbeelden();
 });
 
 leverancierBonKnop?.addEventListener("click", () => {
@@ -286,16 +295,12 @@ function resetUploadForm(){
     if(detailKnop) detailKnop.innerHTML = `${icoon("zoek")} Detailfoto`;
     if(overzichtKnop) overzichtKnop.innerHTML = `${icoon("foto")} Overzichtsfoto`;
 
-    geselecteerdeLeverancierFotos = [null, null, null, null, null];
-
-    leverancierFotoBestanden.forEach(input => {
-        input.value = "";
-    });
-
-    leverancierFotoKnoppen.forEach(knop => {
-        const index = Number(knop.dataset.index);
-        knop.innerHTML = `${icoon("foto")} Foto ${index + 1}`;
-    });
+    geselecteerdeLeverancierFotos = [];
+    if(leverancierFotosBestand) leverancierFotosBestand.value = "";
+    if(leverancierFotosVoorbeeld){
+        leverancierFotosVoorbeeld.querySelectorAll("img").forEach(img => URL.revokeObjectURL(img.src));
+        leverancierFotosVoorbeeld.innerHTML = "";
+    }
 
     geselecteerdeLeverancierBon = null;
 
