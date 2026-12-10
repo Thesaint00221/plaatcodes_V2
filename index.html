@@ -103,16 +103,9 @@
                     <input type="file" id="overzichtBestand" accept="image/*" hidden>
                 </div>
                 <div id="leverancierVelden" class="uploadButtons uploadButtonsFotos hidden">
-                    <button type="button" class="uploadKnop detail leverancierFotoKnop" data-index="0"><span class="icoon" data-icon="foto"></span> Foto 1</button>
-                    <input type="file" class="leverancierFotoBestand" data-index="0" accept="image/*" hidden>
-                    <button type="button" class="uploadKnop detail leverancierFotoKnop" data-index="1"><span class="icoon" data-icon="foto"></span> Foto 2</button>
-                    <input type="file" class="leverancierFotoBestand" data-index="1" accept="image/*" hidden>
-                    <button type="button" class="uploadKnop detail leverancierFotoKnop" data-index="2"><span class="icoon" data-icon="foto"></span> Foto 3</button>
-                    <input type="file" class="leverancierFotoBestand" data-index="2" accept="image/*" hidden>
-                    <button type="button" class="uploadKnop detail leverancierFotoKnop" data-index="3"><span class="icoon" data-icon="foto"></span> Foto 4</button>
-                    <input type="file" class="leverancierFotoBestand" data-index="3" accept="image/*" hidden>
-                    <button type="button" class="uploadKnop detail leverancierFotoKnop" data-index="4"><span class="icoon" data-icon="foto"></span> Foto 5</button>
-                    <input type="file" class="leverancierFotoBestand" data-index="4" accept="image/*" hidden>
+                    <button type="button" id="leverancierFotosKnop" class="uploadKnop detail"><span class="icoon" data-icon="foto"></span> Foto's selecteren</button>
+                    <input type="file" id="leverancierFotosBestand" accept="image/*" multiple hidden>
+                    <div id="leverancierFotosVoorbeeld" aria-live="polite"></div>
                     <button type="button" id="leverancierBonKnop" class="uploadKnop overzicht"><span class="icoon" data-icon="document"></span> Leveranciersbon (PDF)</button>
                     <input type="file" id="leverancierBonBestand" accept="application/pdf" hidden>
                 </div>
