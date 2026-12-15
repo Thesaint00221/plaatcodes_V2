@@ -189,6 +189,7 @@ function toonCases(items){
                 <span class="caseRijTitel">${escapeHtml(titel || "Geen titel")}</span>
             </div>
             <div class="caseRijMeta">
+                <span>${icoon("vrachtwagen")} ${escapeHtml(plaat.leverancier || "")}</span>
                 <span>${icoon("gebruiker")} ${escapeHtml(gebruikersCacheOverzicht[item.toegevoegd_door] || item.toegevoegd_door || "")}</span>
                 <span>${icoon("kalender")} ${item.datum ? new Date(item.datum).toLocaleDateString("nl-BE") : ""}</span>
                 ${nieuw ? '<span class="nieuwBadge">Nieuw</span>' : ""}
